@@ -547,8 +547,20 @@ addEventListener('pointerdown',e=>{flown=false;const g=e.target.closest?.('.mv')
 addEventListener('dblclick',e=>{if(e.target.closest?.('.grip'))A.size0()});
 addEventListener('keydown',e=>{if(!e.target.classList?.contains('grip'))return;const w=wide(),d=w?{ArrowLeft:-16,ArrowRight:16}[e.key]*(S.side==='l'?1:-1):{ArrowUp:-6,ArrowDown:6}[e.key];if(!d)return;e.preventDefault();size(w?'sw':'ch',(w?$('.side'):$('.cell')).getBoundingClientRect()[w?'width':'height']+d);save();draw()});
 let wasW=wide();addEventListener('resize',()=>{if(wasW!==wide()){wasW=wide();draw()}});
-let sx=0,sy=0;addEventListener('touchstart',e=>{const t=e.target.closest?.('[data-sw]');sx=t&&e.touches.length===1?e.touches[0].clientX:0;sy=e.touches[0].clientY},{passive:true});
-addEventListener('touchend',e=>{if(!sx)return;const x=e.changedTouches[0].clientX-sx,y=e.changedTouches[0].clientY-sy;if(Math.abs(x)>60&&Math.abs(x)>Math.abs(y)*2)month(x<0?1:-1);sx=0});
+/* 휠과 쓸기로 달 넘기기. 달력이 화면보다 길면 먼저 끝까지 스크롤한다 */
+const room=d=>d>0?$('[data-sw]').getBoundingClientRect().bottom<=innerHeight+2:scrollY<=0;
+const slide=(d,x)=>{month(d);if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$('[data-sw]')?.animate([{transform:`translate${x?'X':'Y'}(${d*28}px)`,opacity:.2},{transform:'none',opacity:1}],{duration:180,easing:'ease-out'})};
+let wl=0,wa=0,wf=0,wk=false;
+addEventListener('wheel',e=>{if(O.length||e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)||!e.target.closest?.('main>section')||!$('[data-sw]'))return;
+ const d=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?400:1);if(!d||!room(d))return;e.preventDefault();const t=performance.now();if(t-wl>160){wa=0;wk=false}wl=t;
+ if(wk){if(Math.abs(d)<100||t-wf<250)return;wa=0}if(wa*d<0)wa=0;wa+=d;if(Math.abs(wa)>=50){wk=true;wf=t;wa=0;slide(d>0?1:-1)}},{passive:false});
+let tc=null;
+addEventListener('touchstart',e=>{const g=e.target.closest?.('[data-sw]');if(tc?.g)tc.g.style.transform='';tc=g&&e.touches.length===1&&!O.length?{g,x:e.touches[0].clientX,y:e.touches[0].clientY,m:''}:null},{passive:true});
+addEventListener('touchmove',e=>{if(!tc)return;const x=e.touches[0].clientX-tc.x,y=e.touches[0].clientY-tc.y;
+ if(!tc.m){if(Math.max(Math.abs(x),Math.abs(y))<6)return;tc.m=Math.abs(x)>Math.abs(y)?'x':room(-y)?'y':'';if(!tc.m||!e.cancelable){tc=null;return}}
+ e.preventDefault();tc.d=tc.m==='x'?x:y;tc.g.style.transform=`translate${tc.m.toUpperCase()}(${Math.max(-60,Math.min(60,tc.d*.4))}px)`},{passive:false});
+const tend=ok=>{const t=tc;tc=null;if(!t?.m)return;t.g.style.transform='';if(ok&&Math.abs(t.d)>45)slide(t.d<0?1:-1,t.m==='x')};
+addEventListener('touchend',()=>tend(true));addEventListener('touchcancel',()=>tend(false));
 addEventListener('storage',e=>{if(e.key===KEY&&!D){read();tidy();had=refs();draw()}});
 let dayNow=today();setInterval(()=>{if(today()!==dayNow){const was=V.sel===dayNow;dayNow=today();if(was&&!O.length)A.now();else if(!D)remote()}},30000);
 addEventListener('focusout',()=>setTimeout(()=>{if(stale&&!/^q[at]$/.test(document.activeElement?.dataset?.i||''))remote()},250));
